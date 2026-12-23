@@ -1,0 +1,149 @@
+{% extends 'base.html.twig' %}
+
+{% set tabs = {calendar: 'Calendar', week: 'Week', pinboard: 'Pinboard', focus: 'Focus'} %}
+{% macro icon(name) %}{% include 'planner/_icon.html.twig' with {name} only %}{% endmacro %}
+{% from _self import icon %}
+
+{% block title %}{{ tabs[view] }} · CALENZA{% endblock %}
+
+{% block document %}
+<body data-view="{{ view }}" class="is-loading">
+    <canvas class="studio" aria-hidden="true"></canvas>
+
+    <div class="loader" role="status">
+        <div class="loader__sheet" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span>Setting up your studio…</span>
+    </div>
+
+    <header class="bar">
+        <a class="brand" href="{{ path('planner') }}" data-goto="calendar" aria-label="CALENZA, go to the calendar">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v13l-8 8H8a3 3 0 0 1-3-3z" fill="#c8262c"/><path d="M27 20h-5a3 3 0 0 0-3 3v5z" fill="#f7c9b8"/><path d="M20 11.500a5.500 5.500 0 1 0 0 8" fill="none" stroke="#fffaf0" stroke-width="2.600" stroke-linecap="round"/></svg>
+            <span>CALENZA</span>
+        </a>
+        <nav class="tabs" aria-label="Views">
+            <span class="tabs__pill" aria-hidden="true"></span>
+            {% for id, label in tabs %}
+                <a href="{{ id == 'calendar' ? path('planner') : path('planner_view', {view: id}) }}" data-goto="{{ id }}"{{ id == view ? ' aria-current="page"' }}>{{ icon(id) }}<span>{{ label }}</span></a>
+            {% endfor %}
+        </nav>
+        <div class="bar__actions">
+            <button class="round" type="button" data-action="search" aria-label="Search tasks" title="Search (Ctrl K)">{{ icon('search') }}</button>
+            <button class="primary" type="button" data-action="new" title="New task (N)">{{ icon('plus') }}<span>New task</span></button>
+        </div>
+    </header>
+
+    <main>
+        <section class="stop stop--calendar" data-station="calendar" aria-label="Calendar">
+            <div class="frame" data-frame="calendar"></div>
+            <div class="list-view" data-list="calendar"></div>
+            <aside class="panel agenda" aria-label="Tasks of the day">
+                <header>
+                    <strong class="agenda__date" data-bind="day-number"></strong>
+                    <div><h2 data-bind="day-name"></h2><p data-bind="day-month"></p></div>
+                    <div class="stepper">
+                        <button type="button" data-action="day-prev" aria-label="Previous day">{{ icon('prev') }}</button>
+                        <button type="button" data-action="day-next" aria-label="Next day">{{ icon('next') }}</button>
+                    </div>
+                </header>
+                <div class="meter"><span><i data-bind="day-meter"></i></span><small data-bind="day-count"></small></div>
+                <ul data-bind="agenda" data-lenis-prevent></ul>
+                <button class="quiet" type="button" data-action="new">{{ icon('plus') }}Add a task</button>
+            </aside>
+            <aside class="panel minitimer" aria-label="Focus timer">
+                <a href="{{ path('planner_view', {view: 'focus'}) }}" data-goto="focus" aria-label="Open the focus timer"><canvas width="168" height="168" data-bind="mini-dial"></canvas></a>
+                <div><small>Focus timer</small><strong data-bind="time"></strong></div>
+                <button class="play" type="button" data-action="timer" aria-label="Start focus">{{ icon('play') }}{{ icon('pause') }}</button>
+            </aside>
+        </section>
+
+        <section class="stop stop--week" data-station="week" aria-label="Week">
+            <header class="head">
+                <h2 data-bind="week-label"></h2>
+                <div class="segmented segmented--pages" role="group" aria-label="Planner page">
+                    <button type="button" data-side="left" aria-pressed="true">Mon – Thu</button>
+                    <button type="button" data-side="right" aria-pressed="false">Fri – Sun</button>
+                </div>
+                <div class="stepper stepper--wide">
+                    <button type="button" data-action="week-prev" aria-label="Previous week">{{ icon('prev') }}</button>
+                    <button type="button" data-action="week-today">This week</button>
+                    <button type="button" data-action="week-next" aria-label="Next week">{{ icon('next') }}</button>
+                </div>
+            </header>
+            <div class="frame" data-frame="week"></div>
+            <div class="list-view" data-list="week"></div>
+        </section>
+
+        <section class="stop stop--pinboard" data-station="pinboard" aria-label="Pinboard">
+            <header class="head">
+                <h2>Pinboard <span class="ring" data-bind="board-count"></span></h2>
+                <div class="segmented" role="group" aria-label="Show">
+                    <button type="button" data-filter="pinned" aria-pressed="true">Pinned</button>
+                    <button type="button" data-filter="all" aria-pressed="false">All tasks</button>
+                    <button type="button" data-filter="done" aria-pressed="false">Completed</button>
+                </div>
+                <div class="selects">
+                    <label><span class="hidden">Project</span><select data-board="project"><option value="">All projects</option>{% for p in projects %}<option>{{ p }}</option>{% endfor %}</select></label>
+                    <label><span class="hidden">Order</span><select data-board="sort"><option value="next">Up next</option><option value="manual">My order</option></select></label>
+                </div>
+            </header>
+            <div class="frame" data-frame="pinboard"></div>
+            <div class="stepper pager" hidden>
+                <button type="button" data-action="board-prev" aria-label="Previous notes">{{ icon('prev') }}</button>
+                <span data-bind="board-page"></span>
+                <button type="button" data-action="board-next" aria-label="Next notes">{{ icon('next') }}</button>
+            </div>
+            <p class="empty" data-bind="board-empty" hidden></p>
+            <div class="list-view" data-list="pinboard"></div>
+        </section>
+
+        <section class="stop stop--focus" data-station="focus" aria-label="Focus timer">
+            <div class="frame" data-frame="focus"></div>
+            <p class="hint" data-bind="dial-hint"></p>
+            <article class="focuscard">
+                <span class="tape" aria-hidden="true"></span>
+                <header><h2>Focus timer</h2><button class="round" type="button" data-action="sound" aria-pressed="false" aria-label="Mute sounds">{{ icon('sound') }}{{ icon('muted') }}</button></header>
+                <strong class="focuscard__time" role="timer" data-bind="time"></strong>
+                <label class="hidden" for="minutes">Minutes</label>
+                <input class="dial-range" id="minutes" type="range" min="1" max="60" step="1">
+                <div class="presets" role="group" aria-label="Presets">
+                    {% for m in [5, 15, 25, 45, 60] %}<button type="button" data-minutes="{{ m }}" aria-pressed="false">{{ m }} min</button>{% endfor %}
+                </div>
+                <label class="field"><span>Working on</span><select data-bind="focus-task"></select></label>
+                <div class="focuscard__go">
+                    <button class="dark" type="button" data-action="timer">{{ icon('play') }}{{ icon('pause') }}<span data-bind="timer-label">Start focus</span></button>
+                    <button class="round" type="button" data-action="timer-reset" aria-label="Reset the timer">{{ icon('reset') }}</button>
+                </div>
+                <h3>Recent sessions</h3>
+                <ul class="sessions" data-bind="sessions" data-lenis-prevent></ul>
+            </article>
+        </section>
+    </main>
+    <div class="track" aria-hidden="true"></div>
+
+    <div class="editor" role="dialog" aria-modal="true" aria-label="Task note" hidden>
+        <div class="frame" data-frame="editor"></div>
+        <textarea maxlength="80" aria-label="What needs doing?" spellcheck="false" enterkeyhint="done"></textarea>
+        <form class="toolbar">
+            <div class="swatches" role="radiogroup" aria-label="Note colour">
+                {% for c in colors %}<label class="swatch swatch--{{ c }}" title="{{ c|capitalize }}"><input type="radio" name="color" value="{{ c }}"><span class="hidden">{{ c|capitalize }}</span></label>{% endfor %}
+            </div>
+            <label><span class="hidden">Date</span><input type="date" name="date" required></label>
+            <label><span class="hidden">Time</span><input type="time" name="time" required></label>
+            <label><span class="hidden">Project</span><select name="project">{% for p in projects %}<option>{{ p }}</option>{% endfor %}</select></label>
+            <label class="toolbar__details"><span class="hidden">Details</span><input type="text" name="details" maxlength="400" placeholder="Add details"></label>
+            <label class="toggle" title="Pin to the calendar and pinboard"><input type="checkbox" name="pinned">{{ icon('pinboard') }}<span class="hidden">Pin to the calendar and pinboard</span></label>
+            <button class="round" type="button" data-action="delete" aria-label="Delete task">{{ icon('trash') }}</button>
+            <button class="round" type="button" data-action="cancel" aria-label="Close without saving">{{ icon('close') }}</button>
+            <button class="primary" type="submit">{{ icon('check') }}<span>Save</span></button>
+        </form>
+    </div>
+
+    <dialog class="search" aria-label="Search tasks">
+        <label>{{ icon('search') }}<span class="hidden">Search tasks</span><input type="search" placeholder="Search tasks, details or projects" autocomplete="off"></label>
+        <ul data-lenis-prevent></ul>
+    </dialog>
+
+    <div class="toast" role="status" aria-live="polite"></div>
+    <noscript><p class="noscript">CALENZA needs JavaScript to run its 3D studio.</p></noscript>
+</body>
+{% endblock %}
